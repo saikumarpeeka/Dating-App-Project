@@ -4,26 +4,34 @@ import ChatDisplay from './ChatDisplay'
 import { useState } from 'react'
 
 const ChatContainer = ({ user }) => {
-    // State to track the selected user for chat
     const [clickedUser, setClickedUser] = useState(null)
+    const matches = Array.isArray(user?.matches) ? user.matches : []
 
     return (
-        <div className="chat-container">
-            {/* Display chat header */}
+        <aside className="chat-container dashboard-sidebar">
             <ChatHeader user={user} />
-
-            {/* Chat navigation buttons */}
-            <div>
-                <button className="option" onClick={() => setClickedUser(null)}>Matches</button>
-                <button className="option" disabled={!clickedUser}>Chat</button>
+            <div className="sidebar-content">
+                <div className="sidebar-heading">
+                    <div>
+                        <span className="dashboard-eyebrow">YOUR PEOPLE</span>
+                        <h2>Connections</h2>
+                    </div>
+                    <span className="connection-count">{matches.length}</span>
+                </div>
+                <div className="chat-tabs" role="tablist" aria-label="Connections">
+                    <button className={`option ${!clickedUser ? 'is-active' : ''}`} role="tab"
+                        aria-selected={!clickedUser} onClick={() => setClickedUser(null)}>Matches</button>
+                    <button className={`option ${clickedUser ? 'is-active' : ''}`} role="tab"
+                        aria-selected={Boolean(clickedUser)} disabled={!clickedUser}
+                        onClick={() => clickedUser && setClickedUser(clickedUser)}>Chat</button>
+                </div>
+                <div className="sidebar-panel">
+                    {!clickedUser && <MatchesDisplay matches={matches} setClickedUser={setClickedUser} />}
+                    {clickedUser && <ChatDisplay user={user} clickedUser={clickedUser} />}
+                </div>
             </div>
-
-            {/* Show matches if no user is selected, otherwise show chat display */}
-            {!clickedUser && <MatchesDisplay matches={user.matches} setClickedUser={setClickedUser} />}
-            {clickedUser && <ChatDisplay user={user} clickedUser={clickedUser} />}
-        </div>
+        </aside>
     )
 }
 
 export default ChatContainer
-
