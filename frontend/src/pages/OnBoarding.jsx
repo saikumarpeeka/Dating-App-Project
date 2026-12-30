@@ -1,217 +1,182 @@
 import Nav from '../components/Nav'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCookies } from 'react-cookie'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
-const OnBoarding = () => {
-    // Using cookies to store user data
-    const [cookies, setCookie, removeCookie] = useCookies(null)
+const API_URL = import.meta.env.VITE_API_URL || 'https://dating-app-project-backend.onrender.com'
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-    // Initial form state
+const OnBoarding = () => {
+    const [cookies] = useCookies(['UserId'])
+    const navigate = useNavigate()
+    const fileInputRef = useRef(null)
+    const [photoName, setPhotoName] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [error, setError] = useState('')
     const [formData, setFormData] = useState({
         user_id: cookies.UserId,
-        first_name: "",
-        dob_day: "",
-        dob_month: "",
-        dob_year: "",
+        first_name: '',
+        dob_day: '',
+        dob_month: '',
+        dob_year: '',
         show_gender: false,
-        gender_identity: "man",
-        gender_interest: "woman",
-        url: "",
-        about: "",
+        gender_identity: 'man',
+        gender_interest: 'woman',
+        url: '',
+        about: '',
         matches: []
     })
 
-    let navigate = useNavigate()
+    const handleSubmit = async (event) => {
+        event.preventDefault()
+        if (isSubmitting) return
+        if (!formData.url) {
+            setError('Please upload a profile photo from your device.')
+            return
+        }
 
-    // Handle form submission
-    const handleSubmit = async (e) => {
-        console.log('submitted')
-        e.preventDefault()
+        setError('')
+        setIsSubmitting(true)
         try {
-            const response = await axios.put('https://dating-app-project-backend.onrender.com/user', { formData })
-            console.log(response)
-            const success = response.status === 200
-            if (success) navigate('/dashboard')
-        } catch (err) {
-            console.log(err)
+            await axios.put(`${API_URL}/user`, { formData }, { timeout: 60000 })
+            navigate('/dashboard')
+        } catch (requestError) {
+            console.error('Unable to save profile:', requestError)
+            setError(requestError.response?.data?.message || 'Could not save your profile. Please try again.')
+        } finally {
+            setIsSubmitting(false)
         }
     }
 
-    // Handle input changes
-    const handleChange = (e) => {
-        console.log('e', e)
-        const value = e.target.type === "checkbox" ? e.target.checked : e.target.value
-        const name = e.target.name
-
-        setFormData((prevState) => ({
-            ...prevState,
-            [name]: value
+    const handleChange = (event) => {
+        const { name, type, value, checked } = event.target
+        setFormData((previous) => ({
+            ...previous,
+            [name]: type === 'checkbox' ? checked : value
         }))
+    }
+
+    const handlePhotoChange = (event) => {
+        const file = event.target.files?.[0]
+        if (!file) return
+
+        if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+            setError('Choose a JPG, PNG, or WebP image.')
+            event.target.value = ''
+            return
+        }
+        if (file.size > MAX_PHOTO_SIZE) {
+            setError('Your photo must be 5 MB or smaller.')
+            event.target.value = ''
+            return
+        }
+
+        const reader = new FileReader()
+        reader.onload = () => {
+            setFormData((previous) => ({ ...previous, url: reader.result }))
+            setPhotoName(file.name)
+            setError('')
+        }
+        reader.onerror = () => setError('The selected photo could not be read. Please choose another file.')
+        reader.readAsDataURL(file)
+    }
+
+    const removePhoto = () => {
+        setFormData((previous) => ({ ...previous, url: '' }))
+        setPhotoName('')
+        if (fileInputRef.current) fileInputRef.current.value = ''
     }
 
     return (
         <>
-            {/* Navigation Bar */}
             <Nav minimal={true} setShowModal={() => { }} showModal={false} />
-
             <div className="onboarding">
-                <h2>CREATE ACCOUNT</h2>
+                <h2>CREATE YOUR PROFILE</h2>
 
                 <form onSubmit={handleSubmit}>
                     <section>
-                        {/* First Name */}
                         <label htmlFor="first_name">First Name</label>
-                        <input
-                            id="first_name"
-                            type="text"
-                            name="first_name"
-                            placeholder="First Name"
-                            required={true}
-                            value={formData.first_name}
-                            onChange={handleChange}
-                        />
+                        <input id="first_name" type="text" name="first_name" placeholder="First Name"
+                            required value={formData.first_name} onChange={handleChange} />
 
-                        {/* Birthday Inputs */}
                         <label>Birthday</label>
                         <div className="multiple-input-container">
-                            <input
-                                id="dob_day"
-                                type="number"
-                                name="dob_day"
-                                placeholder="DD"
-                                required={true}
-                                value={formData.dob_day}
-                                onChange={handleChange}
-                            />
-                            <input
-                                id="dob_month"
-                                type="number"
-                                name="dob_month"
-                                placeholder="MM"
-                                required={true}
-                                value={formData.dob_month}
-                                onChange={handleChange}
-                            />
-                            <input
-                                id="dob_year"
-                                type="number"
-                                name="dob_year"
-                                placeholder="YYYY"
-                                required={true}
-                                value={formData.dob_year}
-                                onChange={handleChange}
-                            />
+                            <input id="dob_day" type="number" name="dob_day" placeholder="DD" min="1" max="31"
+                                required value={formData.dob_day} onChange={handleChange} />
+                            <input id="dob_month" type="number" name="dob_month" placeholder="MM" min="1" max="12"
+                                required value={formData.dob_month} onChange={handleChange} />
+                            <input id="dob_year" type="number" name="dob_year" placeholder="YYYY" min="1900"
+                                required value={formData.dob_year} onChange={handleChange} />
                         </div>
 
-                        {/* Gender Selection */}
                         <label>Gender</label>
                         <div className="multiple-input-container">
-                            <input
-                                id="man-gender-identity"
-                                type="radio"
-                                name="gender_identity"
-                                value="man"
-                                onChange={handleChange}
-                                checked={formData.gender_identity === "man"}
-                            />
-                            <label htmlFor="man-gender-identity">Man</label>
-
-                            <input
-                                id="woman-gender-identity"
-                                type="radio"
-                                name="gender_identity"
-                                value="woman"
-                                onChange={handleChange}
-                                checked={formData.gender_identity === "woman"}
-                            />
-                            <label htmlFor="woman-gender-identity">Woman</label>
-
-                            <input
-                                id="more-gender-identity"
-                                type="radio"
-                                name="gender_identity"
-                                value="more"
-                                onChange={handleChange}
-                                checked={formData.gender_identity === "more"}
-                            />
-                            <label htmlFor="more-gender-identity">More</label>
+                            {['man', 'woman', 'more'].map((gender) => (
+                                <span key={gender}>
+                                    <input id={`gender-${gender}`} type="radio" name="gender_identity" value={gender}
+                                        onChange={handleChange} checked={formData.gender_identity === gender} />
+                                    <label htmlFor={`gender-${gender}`}>{gender[0].toUpperCase() + gender.slice(1)}</label>
+                                </span>
+                            ))}
                         </div>
 
-                        {/* Show Gender on Profile */}
                         <label htmlFor="show-gender">Show Gender on my Profile</label>
-                        <input
-                            id="show-gender"
-                            type="checkbox"
-                            name="show_gender"
-                            onChange={handleChange}
-                            checked={formData.show_gender}
-                        />
+                        <input id="show-gender" type="checkbox" name="show_gender"
+                            onChange={handleChange} checked={formData.show_gender} />
 
-                        {/* Gender Interest */}
                         <label>Show Me</label>
                         <div className="multiple-input-container">
-                            <input
-                                id="man-gender-interest"
-                                type="radio"
-                                name="gender_interest"
-                                value="man"
-                                onChange={handleChange}
-                                checked={formData.gender_interest === "man"}
-                            />
-                            <label htmlFor="man-gender-interest">Man</label>
-
-                            <input
-                                id="woman-gender-interest"
-                                type="radio"
-                                name="gender_interest"
-                                value="woman"
-                                onChange={handleChange}
-                                checked={formData.gender_interest === "woman"}
-                            />
-                            <label htmlFor="woman-gender-interest">Woman</label>
-
-                            <input
-                                id="everyone-gender-interest"
-                                type="radio"
-                                name="gender_interest"
-                                value="everyone"
-                                onChange={handleChange}
-                                checked={formData.gender_interest === "everyone"}
-                            />
-                            <label htmlFor="everyone-gender-interest">Everyone</label>
+                            {['man', 'woman', 'everyone'].map((gender) => (
+                                <span key={gender}>
+                                    <input id={`interest-${gender}`} type="radio" name="gender_interest" value={gender}
+                                        onChange={handleChange} checked={formData.gender_interest === gender} />
+                                    <label htmlFor={`interest-${gender}`}>{gender[0].toUpperCase() + gender.slice(1)}</label>
+                                </span>
+                            ))}
                         </div>
 
-                        {/* About Me */}
                         <label htmlFor="about">About me</label>
-                        <input
-                            id="about"
-                            type="text"
-                            name="about"
-                            required={true}
-                            placeholder="I like long walks..."
-                            value={formData.about}
-                            onChange={handleChange}
-                        />
-
-                        <input type="submit" />
+                        <textarea id="about" name="about" required placeholder="Tell people a little about yourself..."
+                            value={formData.about} onChange={handleChange} rows="4" />
+                        <button className="primary-button onboarding-submit" type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? 'Saving profile…' : 'Complete profile'}
+                        </button>
                     </section>
 
-                    <section>
-                        {/* Profile Photo */}
-                        <label htmlFor="url">Profile Photo</label>
+                    <section className="profile-photo-section">
+                        <h3>Profile photo</h3>
+                        <p className="photo-help">Choose a clear photo from your device or computer. JPG, PNG, or WebP · up to 5 MB.</p>
                         <input
-                            type="url"
-                            name="url"
-                            id="url"
-                            onChange={handleChange}
-                            required={true}
+                            ref={fileInputRef}
+                            className="profile-photo-input"
+                            type="file"
+                            id="profile-photo"
+                            name="profile-photo"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handlePhotoChange}
+                            aria-describedby="photo-guidance"
                         />
-
+                        <label className="photo-upload-button" htmlFor="profile-photo">
+                            <span aria-hidden="true">↑</span> Choose photo
+                        </label>
+                        <p id="photo-guidance" className="photo-file-name">{photoName || 'No photo selected'}</p>
                         <div className="photo-container">
-                            {formData.url && <img src={formData.url} alt="profile pic preview" />}
+                            {formData.url ? (
+                                <img src={formData.url} alt="Selected profile preview" />
+                            ) : (
+                                <div className="photo-placeholder">
+                                    <span aria-hidden="true">＋</span>
+                                    <strong>Your photo preview</strong>
+                                    <small>Upload a photo to see how your profile will look.</small>
+                                </div>
+                            )}
                         </div>
+                        {formData.url && (
+                            <button className="remove-photo-button" type="button" onClick={removePhoto}>Remove photo</button>
+                        )}
+                        {error && <p className="error-message" role="alert">{error}</p>}
                     </section>
                 </form>
             </div>
