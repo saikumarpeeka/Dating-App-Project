@@ -23,7 +23,7 @@ const AuthModal = ({ setShowModal, isSignUp }) => {
             setError('Passwords do not match.')
             return
         }
-        if (password.length < 8) {
+        if (isSignUp && password.length < 8) {
             setError('Password must be at least 8 characters.')
             return
         }
@@ -84,7 +84,7 @@ const AuthModal = ({ setShowModal, isSignUp }) => {
                     name="password"
                     placeholder="Password"
                     autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    minLength={8}
+                    minLength={isSignUp ? 8 : undefined}
                     required
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
