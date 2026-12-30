@@ -190,6 +190,46 @@ nav .nav-button:disabled { opacity: .55; cursor: not-allowed; }
 .chat-message-header p { font-weight: 700; }
 .chat-text { margin-left: 52px; color: var(--muted); line-height: 1.5; }
 
+
+/* Local profile photo upload */
+.onboarding form textarea {
+  width: 100%; min-height: 110px; padding: 12px 13px; margin: 3px 0;
+  resize: vertical; color: var(--ink); background: #fff;
+  border: 1px solid #e8dfe2; border-radius: 10px;
+}
+.onboarding form .onboarding-submit { width: 100%; margin-top: 22px; }
+.profile-photo-section h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.profile-photo-section .photo-help,
+.profile-photo-section .photo-file-name {
+  color: var(--muted); font-size: .86rem; line-height: 1.55;
+}
+.profile-photo-section .profile-photo-input {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%);
+}
+.profile-photo-section .profile-photo-input:focus-visible + .photo-upload-button {
+  outline: 3px solid rgba(217, 54, 99, .35); outline-offset: 3px;
+}
+.profile-photo-section .photo-upload-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  width: fit-content; min-height: 46px; margin: 12px 0 0; padding: 11px 20px;
+  color: #fff; background: var(--brand); border-radius: 999px; cursor: pointer;
+  font-size: .9rem; font-weight: 700;
+}
+.profile-photo-section .photo-upload-button:hover { background: var(--brand-dark); }
+.profile-photo-section .photo-upload-button span { font-size: 1.25rem; }
+.profile-photo-section .photo-file-name { overflow-wrap: anywhere; }
+.profile-photo-section .photo-placeholder {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 24px; text-align: center;
+}
+.profile-photo-section .photo-placeholder span { font-size: 2rem; color: var(--brand); }
+.profile-photo-section .photo-placeholder small { max-width: 230px; color: var(--muted); line-height: 1.5; }
+.profile-photo-section .remove-photo-button {
+  align-self: flex-start; margin-top: 12px; padding: 8px 0; color: var(--brand-dark);
+  background: transparent; border: 0; font-weight: 700;
+}
+
 @media (max-width: 900px) {
   .dashboard { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); }
   .dashboard .card-container { width: min(100%, 340px); }
