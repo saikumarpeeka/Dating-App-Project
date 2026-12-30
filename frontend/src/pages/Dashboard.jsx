@@ -1,119 +1,94 @@
-import React, { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import TinderCard from 'react-tinder-card'
 import ChatContainer from '../components/ChatContainer'
 import { useCookies } from 'react-cookie'
 import axios from 'axios'
 
+const API_URL = 'https://dating-app-project-backend.onrender.com'
+
 const Dashboard = () => {
     const [user, setUser] = useState(null)
-    const [genderedUsers, setGenderedUsers] = useState(null)
+    const [genderedUsers, setGenderedUsers] = useState([])
     const [lastDirection, setLastDirection] = useState(null)
-    const [cookies] = useCookies(['user'])
-
+    const [cookies] = useCookies(['UserId'])
     const userId = cookies.UserId
 
-    // Fetch logged-in user details
-    const getUser = async () => {
+    const getUser = useCallback(async () => {
+        if (!userId) return
         try {
-            const response = await axios.get('https://dating-app-project-backend.onrender.com/user', {
-                params: { userId }
-            })
-            setUser(response.data)
+            const { data } = await axios.get(`${API_URL}/user`, { params: { userId } })
+            setUser(data)
         } catch (error) {
-            console.log(error)
+            console.error('Unable to load your profile:', error)
         }
-    }
+    }, [userId])
 
-    // Fetch users based on gender preference
-    const getGenderedUsers = async () => {
+    const getGenderedUsers = useCallback(async () => {
+        if (!user?.gender_interest) return
         try {
-            const response = await axios.get('https://dating-app-project-backend.onrender.com/gendered-users', {
-                params: { gender: user?.gender_interest }
+            const { data } = await axios.get(`${API_URL}/gendered-users`, {
+                params: { gender: user.gender_interest }
             })
-            setGenderedUsers(response.data)
+            setGenderedUsers(Array.isArray(data) ? data : [])
         } catch (error) {
-            console.log(error)
+            console.error('Unable to load suggested profiles:', error)
+            setGenderedUsers([])
         }
-    }
+    }, [user?.gender_interest])
 
-    // Fetch user data on component mount
-    useEffect(() => {
-        getUser()
-    }, [])
+    useEffect(() => { getUser() }, [getUser])
+    useEffect(() => { getGenderedUsers() }, [getGenderedUsers])
 
-    // Fetch gendered users after user data is loaded
-    useEffect(() => {
-        if (user) {
-            getGenderedUsers()
-        }
-    }, [user])
-
-    // Update matches when a user swipes right
     const updateMatches = async (matchedUserId) => {
         try {
-            await axios.put('https://dating-app-project-backend.onrender.com/addmatch', { userId, matchedUserId })
-            getUser() // Refresh user data after updating matches
-        } catch (err) {
-            console.log(err)
+            await axios.put(`${API_URL}/addmatch`, { userId, matchedUserId })
+            await getUser()
+        } catch (error) {
+            console.error('Unable to save match:', error)
         }
     }
 
-    // Handle swipe action
     const swiped = (direction, swipedUserId) => {
-        if (direction === 'right') {
-            updateMatches(swipedUserId)
-        }
+        if (direction === 'right') updateMatches(swipedUserId)
         setLastDirection(direction)
     }
 
-    // Handle when card leaves the screen
-    const outOfFrame = (name) => {
-        console.log(`${name} left the screen!`)
-    }
-
-    // Get matched user IDs to filter them out from potential matches
-    const matchedUserIds = user?.matches.map(({ user_id }) => user_id).concat(userId)
-
-    // Filter out already matched users
-    const filteredGenderedUsers = genderedUsers?.filter(
-        (genderedUser) => !matchedUserIds.includes(genderedUser.user_id)
+    const matchedUserIds = (user?.matches ?? []).map(({ user_id }) => user_id)
+    const filteredGenderedUsers = genderedUsers.filter(
+        (genderedUser) => genderedUser.user_id !== userId && !matchedUserIds.includes(genderedUser.user_id)
     )
 
+    if (!userId) {
+        return <main className="home"><h2>Please log in to view your matches.</h2></main>
+    }
+
     return (
-        <>
-            {user && (
-                <div className="dashboard">
-                    {/* Chat Section */}
-                    <ChatContainer user={user} />
-
-                    {/* Swipe Section */}
-                    <div className="swipe-container">
-                        <div className="card-container">
-                            {filteredGenderedUsers?.map((genderedUser) => (
-                                <TinderCard
-                                    className="swipe"
-                                    key={genderedUser.user_id}
-                                    onSwipe={(dir) => swiped(dir, genderedUser.user_id)}
-                                    onCardLeftScreen={() => outOfFrame(genderedUser.first_name)}
-                                >
-                                    <div
-                                        style={{ backgroundImage: `url(${genderedUser.url})` }}
-                                        className="card"
-                                    >
-                                        <h3>{genderedUser.first_name}</h3>
-                                    </div>
-                                </TinderCard>
-                            ))}
-
-                            {/* Show last swipe direction */}
-                            <div className="swipe-info">
-                                {lastDirection ? <p>You swiped {lastDirection}</p> : <p />}
-                            </div>
-                        </div>
-                    </div>
+        <div className="dashboard">
+            {user && <ChatContainer user={user} />}
+            <main className="swipe-container">
+                <div className="card-container">
+                    {filteredGenderedUsers.map((genderedUser) => (
+                        <TinderCard
+                            className="swipe"
+                            key={genderedUser.user_id}
+                            onSwipe={(direction) => swiped(direction, genderedUser.user_id)}
+                        >
+                            <article
+                                className="card"
+                                style={{ backgroundImage: `url("${genderedUser.url}")` }}
+                                aria-label={`${genderedUser.first_name}'s profile`}
+                            >
+                                <h3>{genderedUser.first_name}</h3>
+                            </article>
+                        </TinderCard>
+                    ))}
+                    {filteredGenderedUsers.length === 0 && (
+                        <p className="swipe-info">No new profiles right now. Please check back later.</p>
+                    )}
+                    {lastDirection && <p className="swipe-info">You swiped {lastDirection}.</p>}
                 </div>
-            )}
-        </>
+            </main>
+        </div>
     )
 }
 
