@@ -1,13 +1,13 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "private": true,
   "main": "index.js",
   "scripts": {
-    "server": "nodemon index,js"
+    "start": "node index.js",
+    "dev": "nodemon index.js"
   },
-  "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "bcryptjs": "^3.0.0",
     "cors": "^2.8.5",
